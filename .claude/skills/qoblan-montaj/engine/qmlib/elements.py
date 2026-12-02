@@ -848,6 +848,7 @@ class Captions:
         self.style = self.cfg.get("style") or L["caption"]
         self.chunks = self.cfg.get("chunks", [])
         self.layout = {}
+        self.light_of = {}  # bólim → jaqtı fon ba (video ózi aq/krem bolsa tekst qara)
 
     def _word_img(self, w, size, color, role, light, cas):
         """(súwret, kóleńke shegarası) — shegara aralıqtı ólshewde esapqa alınbaydı"""
@@ -938,6 +939,13 @@ class Captions:
             if not (c["s"] <= t < c["e"]):
                 continue
             light = ctx.cover_light
+            if not light and ctx.video and not ctx.covered:
+                if i not in self.light_of:
+                    b0 = self.block(i, ctx, False)
+                    y0, y1 = int(max(0, b0["top"] - 10)), int(min(H, b0["bottom"] + 10))
+                    roi = frame[y0:y1, int(max(0, b0["x0"])):int(min(W, b0["x1"]))]
+                    self.light_of[i] = bool(roi.size) and float(roi.mean()) > 170
+                light = self.light_of[i]
             b = self.block(i, ctx, light)
             kout = clamp((c["e"] - t) / 0.07, 0, 1)
             st = self.style
